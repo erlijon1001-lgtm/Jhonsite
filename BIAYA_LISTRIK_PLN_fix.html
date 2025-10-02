@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BIAYA PEMAKAIAN LISTRIK PLN</title>
+  <style>
+    body{
+      margin:0;
+      font-family:Arial,Helvetica,sans-serif;
+      background:#808080;
+      color:#f1f5f9;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+      min-height:100vh;
+      padding:12px;
+    }
+    .card{
+      width:100%;
+      max-width:600px;
+      background:#1a2234;
+      padding:16px;
+      border-radius:14px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.5);
+      position:relative; /* penting untuk tooltip relative positioning */
+    }
+    h1{text-align:center;margin:0 0 10px;font-size:18px}
+    p{text-align:center;font-size:13px;margin-bottom:14px;color:#a0aec0}
+
+   /* Tombol Help */
+    .help-btn{
+      position:absolute;
+      top:12px;
+      right:12px;
+      width:36px;
+      height:36px;
+      border-radius:50%;
+      border:none;
+      background:#00d1b2;
+      color:#042022;
+      font-weight:bold;
+      cursor:pointer;
+      font-size:16px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* Tooltip (panduan) */
+    .help-tooltip{
+      position:absolute;
+      top:12px;
+      right:12px;
+      transform: translateX(calc(-100% - 12px));
+      width: calc(100% - 72px);
+      max-width: none;
+      background:#15202b;
+      color:#f1f5f9;
+      border-radius:10px;
+      padding:12px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.6);
+      display:none;
+      z-index:50;
+      font-size:13px;
+      animation:slideIn 0.18s ease;
+    }
+    .help-tooltip.show{ display:block; }
+
+    .help-tooltip h2{
+      margin:0 0 8px;
+      font-size:15px;
+      color:#00d1b2;
+    }
+    .help-tooltip p{ margin:6px 0; color:#d6e6e9; font-size:13px; line-height:1.3 }
+
+    @keyframes slideIn{
+      from{opacity:0; transform: translateX(calc(-100% - 6px)) translateY(-6px) scale(0.98)}
+      to{opacity:1; transform: translateX(calc(-100% - 12px)) translateY(0) scale(1)}
+    }
+
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 0.9fr 0.9fr;
+      gap:10px;
+      margin-bottom:14px;
+      align-items:center;
+    }
+
+    .row input, .row select, .input-name input{
+      box-sizing:border-box;
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #555;
+      background:#222;
+      color:#fff;
+      font-size:15px;
+      -webkit-appearance:none;
+      appearance:none;
+    }
+    .row select { height:44px; }
+
+    .input-name{
+      margin-bottom:12px;
+    }
+    .input-name input{
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #555;
+      background:#222;
+      color:#fff;
+      font-size:15px;
+      width:100%;
+      box-sizing:border-box;
+    }
+
+    .controls{
+      margin-top:8px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    button.action{
+      flex:1;
+      background:#00d1b2;
+      color:#042022;
+      border:none;
+      padding:10px;
+      border-radius:8px;
+      font-weight:bold;
+      cursor:pointer;
+      font-size:14px;
+    }
+    button.action:hover{opacity:0.9}
+
+    label{display:block;margin-top:8px;font-size:13px}
+    label input{margin-left:6px;width:100px;padding:4px}
+
+    .table-wrapper{
+      width:100%;
+      overflow-x:auto;
+      margin-top:14px;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+      min-width:500px;
+    }
+    th,td{border:1px solid rgba(255,255,255,0.1);padding:6px;text-align:center}
+    th{background:#00d1b2;color:#042022}
+    tfoot td{font-weight:bold;background:#333}
+
+    .btn-small{
+      padding:4px 6px;
+      margin:1px;
+      font-size:12px;
+      border:none;
+      border-radius:4px;
+      cursor:pointer;
+    }
+    .btn-edit{background:#ffc107;color:#222}
+    .btn-delete{background:#ff4d4d;color:#fff}
+
+    canvas{margin-top:20px;max-height:250px}
+
+    @media(max-width:480px){
+      .row{grid-template-columns:1fr;gap:6px}
+      .help-tooltip{ position:fixed; transform:none; right:12px; left:12px; top:72px; width:auto; }
+      table{font-size:12px}
+      h1{font-size:16px}
+      p{font-size:12px}
+      .help-btn{width:32px;height:32px;top:8px;right:8px}
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <button id="helpBtn" class="help-btn" aria-expanded="false" aria-controls="helpTooltip">i</button>
+
+    <div id="helpTooltip" class="help-tooltip" role="dialog" aria-hidden="true">
+      <h2>Panduan Penggunaan</h2>
+      <p>1. Masukkan <b>Nama Alat</b> (misal: Kipas Angin, TV).</p>
+      <p>2. Isi <b>Daya</b> dalam Watt atau Ampere.</p>
+      <p>3. Isi <b>Jam/Hari</b> penggunaan alat.</p>
+      <p>4. Klik <b>Tambah</b> untuk menambahkan ke tabel.</p>
+      <p>5. Atur <b>Periode (hari)</b> dan <b>Tarif listrik</b>.</p>
+      <p>6. Tabel & grafik menampilkan total konsumsi listrik & biaya.</p>
+      <div style="text-align:right;margin-top:8px">
+        <button id="closeTooltip" class="close-btn" style="background:#ff4d4d;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer">Tutup</button>
+      </div>
+    </div>
+
+    <h1>BIAYA PEMAKAIAN LISTRIK PLN</h1>
+    <p>Panduan Perhitungan Biaya Listrik By Erlijon Sitorus</p>
+
+    Masukkan Data Peralatan Listrik anda
+    <div class="input-name">
+      <input id="name" placeholder="Nama Alat">
+    </div>
+
+    <div id="formRow" class="row">
+      <input id="value" type="number" placeholder="Nilai" min="0">
+      <select id="mode" aria-label="Satuan">
+        <option value="watt">Watt</option>
+        <option value="ampere">Ampere</option>
+      </select>
+      <input id="hours" type="number" placeholder="Jam/Hari" min="0" max="24">
+    </div>
+
+    <div class="controls">
+      <button class="action" onclick="addEquipment()">+ Tambah</button>
+    </div>
+
+    <label>Periode (hari): 
+      <input id="days" type="number" value="30" min="1" oninput="calculate()">
+    </label>
+    <label>Tarif listrik (Rp/kWh): 
+      <input id="tariff" type="number" value="1444.70" min="0" oninput="calculate()">
+    </label>
+
+    <div class="table-wrapper">
+      <table id="resultTable" style="display:none">
+        <thead>
+          <tr>
+            <th>Nama Alat</th>
+            <th>Daya (W)</th>
+            <th>Jam/Hari</th>
+            <th>Total kWh</th>
+            <th>Biaya (Rp)</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">TOTAL</td>
+            <td id="sumKwh">0</td>
+            <td id="sumCost">0</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="controls">
+      <button class="action" onclick="resetAll()">Reset</button>
+    </div>
+
+    <canvas id="chart"></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let equipments = [];
+    let chart=null;
+    const defaultVolt=220;
+
+    function formatNum(n,d=2){return Number(n.toFixed(d)).toLocaleString('id-ID');}
+
+    function addEquipment(){
+      const name=document.getElementById('name').value||'--';
+      const mode=document.getElementById('mode').value;
+      const value=parseFloat(document.getElementById('value').value)||0;
+      const hours=parseFloat(document.getElementById('hours').value)||0;
+      let watt= mode==='watt' ? value : value*defaultVolt;
+      equipments.push({name, watt, hours});
+      clearForm();
+      calculate();
+    }
+
+    function clearForm(){
+      document.getElementById('name').value='';
+      document.getElementById('value').value='';
+      document.getElementById('hours').value='';
+      document.getElementById('mode').value='watt';
+    }
+
+    function resetAll(){
+      equipments=[];
+      document.querySelector('#resultTable tbody').innerHTML='';
+      document.getElementById('sumKwh').textContent=0;
+      document.getElementById('sumCost').textContent=0;
+      document.getElementById('resultTable').style.display='none';
+      updateChart([]);
+    }
+
+    function calculate(){
+      const days=parseInt(document.getElementById('days').value)||0;
+      const tariff=parseFloat(document.getElementById('tariff').value)||0;
+      const tbody=document.querySelector('#resultTable tbody');
+      const table=document.getElementById('resultTable');
+      tbody.innerHTML='';
+      let totalKwh=0,totalCost=0;
+      let chartLabels=[], chartData=[];
+      equipments.forEach((eq,i)=>{
+        const dailyWh=eq.watt*eq.hours;
+        const totalWh=dailyWh*days;
+        const kwh=totalWh/1000;
+        const cost=kwh*tariff;
+        totalKwh+=kwh; totalCost+=cost;
+        chartLabels.push(eq.name);
+        chartData.push(kwh);
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td>${eq.name}</td>
+          <td>${formatNum(eq.watt)}</td>
+          <td>${formatNum(eq.hours)}</td>
+          <td>${formatNum(kwh,3)}</td>
+          <td>Rp ${formatNum(cost,0)}</td>
+          <td>
+            <button class="btn-small btn-edit" onclick="editEquipment(${i})">Edit</button>
+            <button class="btn-small btn-delete" onclick="deleteEquipment(${i})">Hapus</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('sumKwh').textContent=formatNum(totalKwh,3);
+      document.getElementById('sumCost').textContent='Rp '+formatNum(totalCost,0);
+      if(equipments.length){table.style.display='table';} else {table.style.display='none';}
+      updateChart({labels:chartLabels, data:chartData});
+    }
+
+    function editEquipment(index){
+      const eq=equipments[index];
+      document.getElementById('name').value=eq.name;
+      document.getElementById('mode').value='watt';
+      document.getElementById('value').value=eq.watt;
+      document.getElementById('hours').value=eq.hours;
+      equipments.splice(index,1);
+      calculate();
+    }
+
+    function deleteEquipment(index){
+      equipments.splice(index,1);
+      calculate();
+    }
+
+    function updateChart({labels=[], data=[]}){
+      const ctx=document.getElementById('chart').getContext('2d');
+      if(chart){ chart.destroy(); }
+      chart=new Chart(ctx,{
+        type:'bar',
+        data:{
+          labels:labels,
+          datasets:[{
+            label:'Pemakaian (kWh)',
+            data:data,
+            backgroundColor:'#00d1b2'
+          }]
+        },
+        options:{
+          responsive:true,
+          plugins:{legend:{display:false}},
+          scales:{ y:{beginAtZero:true} }
+        }
+      });
+    }
+
+    const helpBtn = document.getElementById('helpBtn');
+    const helpTooltip = document.getElementById('helpTooltip');
+    const closeTooltipBtn = document.getElementById('closeTooltip');
+
+    function openHelp(){
+      helpTooltip.classList.add('show');
+      helpTooltip.setAttribute('aria-hidden','false');
+      helpBtn.setAttribute('aria-expanded','true');
+    }
+    function closeHelp(){
+      helpTooltip.classList.remove('show');
+      helpTooltip.setAttribute('aria-hidden','true');
+      helpBtn.setAttribute('aria-expanded','false');
+    }
+
+    helpBtn.addEventListener('click', (e)=>{
+      if(helpTooltip.classList.contains('show')) closeHelp();
+      else openHelp();
+      e.stopPropagation();
+    });
+    closeTooltipBtn.addEventListener('click', (e)=>{closeHelp();e.stopPropagation();});
+    document.addEventListener('click', function(e){
+      const target = e.target;
+      if(!helpTooltip.contains(target) && target !== helpBtn){closeHelp();}
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape') closeHelp();
+    });
+
+    updateChart({labels:[], data:[]});
+  </script>
+</body>
+</html>
